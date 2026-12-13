@@ -1,0 +1,30 @@
+{
+  "name": "in-case",
+  "version": "1.0.0",
+  "description": "In Case, a private household archive and family handbook",
+  "private": true,
+  "scripts": {
+    "words": "node tools-make-words.cjs",
+    "build": "node tools-make-words.cjs && node build.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "OWNER_CODE": {
+        "description": "Paste the one-time code from In Case. Keep it for the next screen. Never enter your six words here."
+      }
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "diceware-wordlist-en-eff": "^1.0.1",
+    "hash-wasm": "^4.13.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "wrangler": "^4.173.1"
+  }
+}
