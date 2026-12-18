@@ -20,6 +20,10 @@ No account. Nothing to install. Nothing is ever sent to boing.land.
 
 Twelve parts: money, insurance, home, cars, bills that keep coming, people to call, digital life, papers, health, pets, wishes, and letters for each person in your own words. Type what you know, or take a photo of a paper and check what In Case read. Print the handbook, so it is on paper too.
 
+## Share one thing
+
+You are in the hospital and the neighbor is feeding the dog. Open the dog's page, press **Share** and send just that page by text message, email or any app on your phone. You see the exact words before they go. Passwords and account numbers are left out unless you tick them. It goes straight from your device to theirs, never through boing.land.
+
 ## How it works
 
 1. **Start by** pressing **Start In Case** at [boing.land/in-case](https://boing.land/in-case/). A blank In Case opens in your browser, like a blank form.

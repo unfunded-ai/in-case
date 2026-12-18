@@ -347,3 +347,26 @@ textarea.paperw:focus{border-color:var(--ink)}
 .wordmark{color:var(--ink)}.wordmark svg.logo{height:.8095em;width:auto;display:block;overflow:visible}
 .barbtns{display:flex;gap:8px;align-items:center}
 .addr.fill{display:block;min-height:1.6em;border-bottom:1.5px solid currentColor}
+
+/* share one page (18 Dec 2026) */
+.actions.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:400px}
+.actions.pair button{padding-inline:10px}
+button.withico{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.shico{width:22px;height:22px;flex:none;margin-top:-3px}
+.shareeye{font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--mute);margin:0 0 6px}
+.shareeye+h1{margin-bottom:10px}
+.shareeye+h1+.lead{margin-bottom:20px}
+.sharetext{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:20px;padding:18px 20px;font-size:18px;line-height:1.5;background:#fff}
+.shareticks{margin-top:22px}
+.shareticks .fine{margin:0;font-size:15px;color:var(--grey)}
+.save-choice.sharetick{margin-top:14px;align-items:center}
+.sharetick b{display:block;font-size:17px;font-weight:600}
+.sharewarn{font-size:15px;color:var(--grey);margin:18px 0 0;text-wrap:pretty}
+.sharewarn+.actions{margin-top:16px}
+.sharewarn.strong{color:var(--ink);font-weight:700;border-left:6px solid var(--o);padding-left:14px}
+.sharepart{border-top:1px solid var(--line);margin-top:40px;padding-top:28px}
+.sharepart h2{margin-bottom:6px}
+.sharephotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,160px));gap:12px}
+.offscreen{position:fixed;left:-9999px;top:0;opacity:0}
+.actions[hidden]{display:none}
+.sharephotos .pphoto{border:1px solid var(--line)}

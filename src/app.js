@@ -678,7 +678,7 @@ function showHome(flash) {
     h('p', { class: 'fine' }, 'To put it online again: open your online In Case and choose Bring in my home copy.'),
   );
 
-  const topSave = !DEMO && solo() ? h('button', { class: 'go small', onclick: withSavedNote(saveHome) }, 'Save') : null;
+  const topSave = !DEMO && solo() ? h('button', { class: 'go small', onclick: (ev) => withSavedNote(saveHome)(ev.currentTarget) }, 'Save') : null;   // (18 Dec) the click hands over the button itself; before, this Save did nothing
   heroScreen(h('header', { class: 'bar' }, wordmark(), topSave ? h('div', { class: 'barbtns' }, topSave, h('button', { class: 'quiet small', onclick: () => lockNow('hand') }, 'Lock')) : h('button', { class: 'quiet small', onclick: DEMO ? () => {
       if (confirm('Reset the Morgan family demo? This will clear your demo changes. This cannot be undone.')) openSample();
     } : () => lockNow('hand') }, DEMO ? 'Reset' : 'Lock')), [
@@ -1212,7 +1212,132 @@ function showPaper(id) {
     callBtn, ...wheres, facts.length ? h('div', { class: 'facts' }, facts) : null, longText, notes);
   screen(bar(sec.name, () => showSection(e.section)), backToPlan(),
     h('div', { class: 'paper-grid' }, card, (e.photos || []).length || (DEMO && e.samplePaper) ? photos : null),
-    h('div', { class: 'actions' }, h('button', { class: 'quiet', onclick: () => showEntry(e.id) }, 'Edit')));
+    h('div', { class: 'actions pair' }, h('button', { class: 'quiet', onclick: () => showEntry(e.id) }, 'Edit'), shareButton(e)));
+}
+
+/* ---------- share one page (18 Dec 2026): the owner hands one thing to one person, by text message, email or any app ----------
+   Nothing goes through Boing or any server: the words go from this device straight to the phone's own share menu.
+   Passwords and account numbers are left out unless the owner switches them on for that one message. */
+const SHARE_ICON = '<svg class="shico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
+function shareButton(e, cls = 'quiet') {
+  const b = h('button', { class: cls + ' withico', onclick: () => showShare(e.id) });
+  b.innerHTML = SHARE_ICON; b.append('Share');
+  return b;
+}
+const secretsOf = (e) => { const t = typeOf(e); return t ? t.fields.filter((f) => f.kind === 'secret' && F(e, f.key)) : []; };
+// The message, in plain words. `include` holds the keys of the secret fields the owner switched on.
+function shareText(e, include = new Set()) {
+  if (e.type === 'letter') {
+    const f = e.fields;
+    return [f.to ? 'For ' + f.to : null, String(f.text || '').trim() || null, f.from && !String(f.text || '').trim().endsWith(f.from) ? f.from : null].filter(Boolean).join('\n\n');
+  }
+  const t = typeOf(e); if (!t) return entryTitle(e);
+  const v = (k) => F(e, k);
+  const sub = [t.title !== 'kind' && v('kind') && t.fields.some((f) => f.key === 'kind') ? v('kind') : t.name, v('role'), v('trade')].filter(Boolean).join(' · ');
+  const top = [entryTitle(e), e.type !== 'wish' && sub ? sub : null].filter(Boolean).join('\n');
+  const skip = new Set([t.title, 'kind', 'role', 'trade', 'notes', 'text']);
+  // Same order as the page. Short lines stay together; anything long gets a paragraph of its own.
+  const blocks = [top]; let run = [];
+  const flush = () => { if (run.length) blocks.push(run.join('\n')); run = []; };
+  for (const f of t.fields) {
+    if (skip.has(f.key) || !v(f.key)) continue;
+    if (f.kind === 'secret' && !include.has(f.key)) continue;
+    if (e.type === 'legal' && f.key === 'done') { run.push(v('done') === 'Yes' ? 'Done' : 'Not done'); continue; }
+    if (f.kind === 'long' || v(f.key).includes('\n')) { flush(); blocks.push(f.label + ':\n' + v(f.key)); }
+    else run.push(f.label + ': ' + v(f.key));
+  }
+  flush();
+  if (v('text')) blocks.push(v('text'));
+  if (v('notes')) blocks.push(v('notes'));
+  return blocks.filter(Boolean).join('\n\n');
+}
+let mailing = false;                             // an email link must not set off the "you have unsaved changes" question
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (x) {}
+  try {
+    const ta = h('textarea', { class: 'offscreen', readonly: true }); ta.value = text; document.body.append(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (x) { return false; }
+}
+function showShare(id) {
+  const e = (state.contents.entries || []).find((x) => x.id === id); if (!e) return showHome();
+  if (e.type === 'letter' && isSealed(e) && !opened()) return readLetter(e);
+  current = null;
+  const letter = e.type === 'letter';
+  const back = () => (letter ? readLetter(e) : showPaper(e.id));
+  const secrets = letter ? [] : secretsOf(e);
+  const include = new Set();
+  const title = letter ? 'Letter for ' + (e.fields.to || 'someone') : entryTitle(e);
+  const preview = h('div', { class: 'sharetext', 'aria-label': 'What gets sent' });
+  const warn = h('p', { class: 'sharewarn' });
+  const msg = h('p', { class: 'say', role: 'status' });
+  const paint = () => {
+    preview.textContent = shareText(e, include);
+    warn.textContent = include.size
+      ? 'This message now holds ' + (include.size === 1 ? 'something' : 'things') + ' you keep locked. Send it only to someone you trust.'
+      : 'Once it’s sent, it’s outside In Case. Whoever gets the message can read it.';
+    warn.classList.toggle('strong', include.size > 0);
+  };
+  const ticks = secrets.map((f) => {
+    const box = h('input', { type: 'checkbox' });
+    box.addEventListener('change', () => { if (box.checked) include.add(f.key); else include.delete(f.key); paint(); });
+    return h('label', { class: 'save-choice sharetick' }, box, h('span', null, h('b', null, 'Include ' + f.label.charAt(0).toLowerCase() + f.label.slice(1))));
+  });
+  const canShare = typeof navigator.share === 'function';
+  const fallback = h('div', { class: 'actions pair', hidden: canShare });
+  const copyB = h('button', { class: 'go', onclick: async () => {
+    if (await copyText(shareText(e, include))) { copyB.textContent = 'Copied'; say(msg, 'Copied. Paste it into a message or an email.', 'good'); setTimeout(() => { copyB.textContent = 'Copy'; }, 1500); }
+    else say(msg, 'Copying didn’t work here. Select the words above and copy them.', 'bad');
+  } }, 'Copy');
+  const mailB = h('button', { class: 'quiet', onclick: () => {
+    mailing = true; setTimeout(() => { mailing = false; }, 3000);
+    // target _top: inside the demo phone on boing.land the link must open the mail app, not load inside the little phone
+    const a = h('a', { href: 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(shareText(e, include)), target: '_top', hidden: true });
+    document.body.append(a); a.click(); a.remove();
+  } }, 'Email');
+  fallback.append(copyB, mailB);
+  const send = async (data, okText) => {
+    try { await navigator.share(data); say(msg, okText, 'good'); }
+    catch (x) {
+      if (x && x.name === 'AbortError') return;       // they closed the share menu: nothing to say
+      fallback.hidden = false; say(msg, 'The share menu didn’t open on this device. Copy the words or email them instead.', 'bad');
+    }
+  };
+  const shareB = h('button', { class: 'go withico', onclick: () => send({ title, text: shareText(e, include) }, 'Handed to the app you chose.') });
+  shareB.innerHTML = SHARE_ICON; shareB.append('Share');
+  // The photo of the paper goes on its own, so no app can drop the words when a picture rides along.
+  const pids = letter ? [] : (e.photos || []);
+  let photoPart = null;
+  if (pids.length) {
+    const many = pids.length > 1;
+    const thumbs = h('div', { class: 'sharephotos' });
+    for (const pid of pids) { const fig = h('figure', { class: 'pphoto' }); thumbs.append(fig); displayPhoto(fig, pid, 'Photo of the paper'); }
+    const session = state.session;
+    const photoB = h('button', { class: 'quiet withico', onclick: async () => {
+      try {
+        const files = [];
+        for (let i = 0; i < pids.length; i++) files.push(new File([await loadPhoto(pids[i])], title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + (many ? ' ' + (i + 1) : '') + '.jpg', { type: 'image/jpeg' }));
+        if (session !== state.session) return;
+        if (!navigator.canShare || !navigator.canShare({ files })) throw new Error('no-files');
+        await send({ files }, 'Handed to the app you chose.');
+      } catch (x) { if (!x || x.name !== 'AbortError') say(msg, 'This browser can’t share photos. Open In Case on a phone to share ' + (many ? 'them.' : 'it.'), 'bad'); }
+    } });
+    photoB.innerHTML = SHARE_ICON; photoB.append(many ? 'Share the photos' : 'Share the photo');
+    const filesOK = canShare && typeof navigator.canShare === 'function';
+    photoPart = h('section', { class: 'sharepart' }, h('h2', null, many ? 'The photos' : 'The photo'),
+      h('p', { class: 'fine' }, filesOK ? (many ? 'They go as their own message, so check what’s on them first.' : 'It goes as its own message, so check what’s on it first.')
+        : 'This browser can’t share photos. Open In Case on a phone to share ' + (many ? 'them.' : 'it.')),
+      thumbs, filesOK ? h('div', { class: 'actions' }, photoB) : null);
+  }
+  paint();
+  screen(bar('Back', back), backToPlan(),
+    h('p', { class: 'eyebrow shareeye' }, 'Share'), h('h1', null, title),
+    h('p', { class: 'lead' }, 'This is what gets sent. Nothing else.'),
+    preview,
+    ticks.length ? h('div', { class: 'shareticks' }, h('p', { class: 'fine' }, 'Passwords and account numbers are left out unless you tick them.'), ticks) : null,
+    warn,
+    canShare ? h('div', { class: 'actions' }, shareB) : null, fallback, msg,
+    photoPart);
 }
 
 
@@ -1312,7 +1437,8 @@ function readLetter(e) {
   screen(h('div', { class: 'noprint' }, bar('Letters', () => showLetters())), backToPlan(),
     h('article', { class: 'letter' }, h('div', { class: 'yellowbar' }), h('p', { class: 'from' }, [f.from ? 'From ' + f.from : null, 'written ' + date].filter(Boolean).join(' · ')),
       h('h1', null, head), parts.map((x) => h('p', null, x)), sig || f.from ? h('p', { class: 'sig' }, sig || f.from) : null),
-    h('div', { class: 'actions noprint' }, DEMO ? null : h('button', { class: 'go', onclick: () => window.print() }, 'Print this letter'), h('button', { class: 'quiet', onclick: () => writeLetter(e) }, 'Edit')));
+    DEMO ? null : h('div', { class: 'actions noprint' }, h('button', { class: 'go', onclick: () => window.print() }, 'Print this letter')),
+    h('div', { class: 'actions pair noprint' }, h('button', { class: 'quiet', onclick: () => writeLetter(e) }, 'Edit'), shareButton(e)));
 }
 /* ---------- the family side: What happened?, the handbook, the envelope ---------- */
 const done = (sid) => (state.contents.entries || []).filter((e) => e.section === sid && !e.draft);
@@ -1647,5 +1773,5 @@ function alertSoft(text) {
   p.scrollIntoView({block: 'center'});
 }
 
-addEventListener('beforeunload', (e) => { if (MODE === 'home' && state.dirty) { e.preventDefault(); e.returnValue = ''; } });
+addEventListener('beforeunload', (e) => { if (MODE === 'home' && state.dirty && !mailing) { e.preventDefault(); e.returnValue = ''; } });
 addEventListener('DOMContentLoaded', DEMO ? openSample : () => { PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; start(); });
