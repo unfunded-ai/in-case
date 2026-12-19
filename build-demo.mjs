@@ -1,4 +1,4 @@
-// Separate, offline-only sample for the boing.land phone and full-size view.
+// Separate, offline-only sample for the unfunded.ai phone and full-size view.
 import fs from 'node:fs';
 import { build } from 'esbuild';
 import { DEMO } from './test/demo-household.mjs';
@@ -46,7 +46,7 @@ const html = `<!doctype html>
 <link rel="icon" href="data:image/png;base64,${icon}">
 <title>In Case · The Morgan family demo</title>
 <script>if(window.self!==window.top)document.documentElement.className+=" framed"</script>
-<style>/* inside the phone on boing.land: no scroll bar (it showed outside the phone on Windows); scrolling still works */html.framed{scrollbar-width:none}html.framed::-webkit-scrollbar,html.framed body::-webkit-scrollbar{display:none}</style>
+<style>/* inside the phone on unfunded.ai: no scroll bar (it showed outside the phone on Windows); scrolling still works */html.framed{scrollbar-width:none}html.framed::-webkit-scrollbar,html.framed body::-webkit-scrollbar{display:none}</style>
 <style>${css}
 .demo-label{font-size:14px;font-weight:700;color:var(--grey);margin:0 0 14px}
 .sample-paper{white-space:pre-wrap;overflow-wrap:anywhere;border-top:4px solid var(--ink);border-bottom:1px solid var(--line);padding:20px 0;width:100%;font-size:17px;line-height:1.65}

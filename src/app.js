@@ -1588,7 +1588,7 @@ function askForEnvelope() {
 }
 
 function showEnvelope(words, back) {
-  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : solo() ? 'boing.land/in-case/open, and choose the In Case file' : 'The In Case file on the USB stick';
+  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : solo() ? 'unfunded.ai/in-case/open, and choose the In Case file' : 'The In Case file on the USB stick';
   const sheet = h('article', { class: 'book env' },
     h('div', { class: 'printonly' }, wordmark()),
     h('h1', null, 'If something happens, open this.'),
