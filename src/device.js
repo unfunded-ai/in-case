@@ -1,7 +1,8 @@
 // Online shortcut. Only this browser stores the sealed copy of the two keys.
 import { b64, unb64 } from './lock.js';
 
-const SLOT = 'in-case/device/1';
+// The try-out on unfunded.ai keeps its passkey record under its own name, so it can never touch a real In Case in the same browser.
+const SLOT = DEMO ? 'in-case-try/device/1' : 'in-case/device/1';
 const random = () => crypto.getRandomValues(new Uint8Array(32));
 
 export function shortcut(salt, instance) {
