@@ -353,10 +353,21 @@ textarea.paperw:focus{border-color:var(--ink)}
 .actions.pair button{padding-inline:10px}
 button.withico{display:inline-flex;align-items:center;justify-content:center;gap:10px}
 .shico{width:22px;height:22px;flex:none;margin-top:-3px}
-.shareeye{font-size:14px;font-weight:700;letter-spacing:.02em;color:var(--mute);margin:0 0 6px}
-.shareeye+h1{margin-bottom:10px}
-.shareeye+h1+.lead{margin-bottom:20px}
-.sharetext{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:20px;padding:18px 20px;font-size:18px;line-height:1.5;background:#fff}
+.shareh{margin-bottom:10px}
+.shareh+.lead{margin-bottom:20px}
+.sharecard{border:1px solid var(--line);border-radius:20px;background:#fff;overflow:hidden;overflow-wrap:anywhere}
+.sc-top{padding:16px 20px 14px;border-bottom:3px solid var(--ink)}
+.sc-top b{display:block;font-size:24px;font-weight:700;letter-spacing:-.025em;line-height:1.15}
+.sc-top span{display:block;font-size:16px;color:var(--grey);margin-top:3px}
+.sc-row{padding:12px 20px 13px;border-bottom:1px solid var(--line)}
+.sc-row:last-child{border-bottom:0}
+.sc-row small{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mute);margin-bottom:3px}
+.sc-row p{margin:0;font-size:18px;line-height:1.4;white-space:pre-wrap}
+.sc-row.locked small::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--o);margin-left:7px;vertical-align:1px}
+.isletter .sc-top{border-bottom-width:1px}
+.isletter .sc-row{border-bottom:0;padding:14px 20px 0}
+.isletter .sc-row:last-child{padding-bottom:18px}
+.sc-sig{padding:14px 20px 18px;font-weight:700;font-size:18px}
 .shareticks{margin-top:22px}
 .shareticks .fine{margin:0;font-size:15px;color:var(--grey)}
 .save-choice.sharetick{margin-top:14px;align-items:center}
@@ -370,3 +381,12 @@ button.withico{display:inline-flex;align-items:center;justify-content:center;gap
 .offscreen{position:fixed;left:-9999px;top:0;opacity:0}
 .actions[hidden]{display:none}
 .sharephotos .pphoto{border:1px solid var(--line)}
+
+/* (20 Dec, testers) on screen the envelope sheet is a black card: its boxes get a light frame so the address box reads as a box */
+@media screen{.book.env .envbox{border-color:rgba(255,255,255,.4)}}
+
+/* (20 Dec, testers) on a phone the main buttons of a screen stack full width, so the stack lines up instead of looking ragged */
+@media (max-width:600px){main.screen>.actions:not(.pair)>button{flex:1 1 100%}}
+
+/* (20 Dec, testers) very long words never push a saved page past the edge of a phone */
+.paper,.paper *{overflow-wrap:anywhere;min-width:0}

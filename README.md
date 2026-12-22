@@ -12,7 +12,7 @@ If you end up in the hospital, or you die, the people closest to you face a hund
 
 **In Case keeps the answers in one private place, in your own words,** with a list of what to do first. When something happens, your family opens it, picks **In the hospital** or **Has died**, and gets a short list: what to do today, this week and this month.
 
-No account. Nothing to install. Nothing is ever sent to unfunded.ai.
+No account. Nothing to install. Nothing you write is ever sent to unfunded.ai.
 
 <table><tr><td align="center" width="25%"><img src="docs/home.webp" alt="Your In Case" width="200"><br><sub>Your In Case</sub></td><td align="center" width="25%"><img src="docs/something-happened.webp" alt="What happened?" width="200"><br><sub>Something happened?</sub></td><td align="center" width="25%"><img src="docs/hospital.webp" alt="While they are in the hospital" width="200"><br><sub>Today's steps</sub></td></tr></table>
 
@@ -41,10 +41,10 @@ Every step, in plain words: [unfunded.ai/in-case/setup](https://unfunded.ai/in-c
 - `build.mjs` makes `dist/public/home.html`, the one file that holds the whole app and is what unfunded.ai/in-case/open serves, plus `index.html`, an online version.
 - `worker/` is an optional online version for your own free Cloudflare account (`wrangler.toml`). Most people never need it.
 
-Build: `npm ci --include=dev`, then `npm run build`. Credits for the parts it uses: [THIRD-PARTY.md](THIRD-PARTY.md).
+Build: `npm ci --include=dev`, then `npm run build`. The page at unfunded.ai/in-case/open is the file `dist/public/home.html` this makes, byte for byte. Download the page, build it yourself and compare. Credits for the parts it uses: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ---
 
 <p align="center"><a href="https://unfunded.ai/in-case/"><b>unfunded.ai/in-case</b></a> · <a href="https://unfunded.ai/apps/">All the apps</a> · <a href="https://unfunded.ai/journal/">Journal</a> · <a href="LICENSE">License</a></p>
 
-<p align="center">Free for personal use (PolyForm Noncommercial 1.0.0): read it, change it, share it, just don't sell it.<br>Made at <a href="https://unfunded.ai"><b>unfunded.ai</b></a>. Real software by one person.</p>
+<p align="center">Free for personal use (PolyForm Noncommercial 1.0.0): read it, change it, share it, just don't sell it.<br>Made at <a href="https://unfunded.ai"><b>unfunded.ai</b></a>. Real software by one person. AI writes the code: <a href="https://unfunded.ai/about/">how it is made</a>.</p>

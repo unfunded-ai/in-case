@@ -15,7 +15,7 @@ family.entries.forEach((e, i) => {
   if (e.type === 'box') f.bank = 'Chase, Oak Lane branch';
   if (e.type === 'medicine') {
     f.name = 'Sample medicine ' + (++medicines);
-    f.dose = 'See the sample prescription.';
+    f.dose = 'One pill each morning.';
   }
   if (f.plate) f.plate = 'DEMO' + i;
   if (f.vin) f.vin = 'Sample vehicle ID';

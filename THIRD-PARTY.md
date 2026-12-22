@@ -1,6 +1,6 @@
 # Credits
 
-The Boing license applies to our own work. These projects keep their own licenses.
+The [license of In Case](LICENSE) applies to our own work. These projects keep their own licenses.
 
 - [Electronic Frontier Foundation](https://www.eff.org/dice) provided the large English word list under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). We convert the 7,776 words to an ordered list at build time. [Glenn Rempe’s package](https://github.com/grempe/diceware-wordlist-en-eff) supplies the list, version 1.0.1, ISC.
 - [hash-wasm](https://github.com/Daninet/hash-wasm) 4.13.0 provides Argon2id. See [MIT license](licenses/hash-wasm.txt).

@@ -6,14 +6,14 @@ import { shrink, readPhoto, fillFromText } from './read.js';
 
 // DEMO is a build-time flag. The public app and home copy always compile with it off.
 const MODE = window.IN_CASE_MODE || 'online';   // 'online' or 'home'
-// (13 Dec, Claude) The one-file In Case: a household started inside the downloaded file itself, with no online copy.
+// The one-file In Case: a household started inside the downloaded file itself, with no online copy.
 const solo = () => MODE === 'home' && !!(state.contents && state.contents.fileOnly);
-// (13 Dec, Claude) The same empty app is also served as a page (boing.land/in-case/open) so phones can start or open an In Case file.
+// The same empty app is also served as a page (unfunded.ai/in-case/open) so phones can start or open an In Case file.
 // Its CSP lets it send nothing anywhere. ONPAGE = opened from a web address, not double-clicked as a file.
 const ONPAGE = MODE === 'home' && location.protocol !== 'file:';
-const saveHint = (kept) => solo() ? (kept || 'Changed here.') + ' Press Save to keep it in your In Case file.' : (kept || 'Changed here.') + ' Press Save this home copy to keep it.';
+const saveHint = (kept) => solo() ? (kept || 'Changed here.') + ' To keep it in your In Case file, go Home and press Save.' : (kept || 'Changed here.') + ' Press Save this home copy to keep it.';
 const LOCK_AFTER = 5 * 60 * 1000;
-const CARDS_ON = false;                          // the three cards are built and tested but parked for now (claude/in-case-parked-three-cards.md)               // lock itself after 5 quiet minutes
+const CARDS_ON = false;                          // the three cards are built and tested but parked for now               // lock itself after 5 quiet minutes
 
 const $app = () => document.getElementById('app');
 const state = { vault: null, key: null, session: null, contents: null, version: 0, fileHandle: null, dirty: false };
@@ -29,16 +29,17 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 function screen(...kids) {
+  state.typing = false;
   if (DEMO) kids.splice(1, 0, h('p', { class: 'demo-label' }, 'Morgan family demo · Use made-up details only.'));
   releasePhotos(); const a = $app(); a.replaceChildren(h('main', { class: 'screen' }, ...kids)); window.scrollTo(0, 0);
   if (!DEMO && !state.session) wake();
 }
-function heroScreen(top, hero, ...kids) { releasePhotos(); const a = $app(); a.replaceChildren(h('div', { class: 'topbar' }, top), h('div', { class: 'hero' }, h('div', { class: 'hero-in' }, ...hero)), h('main', { class: 'screen under' }, ...kids)); window.scrollTo(0, 0); }
+function heroScreen(top, hero, ...kids) { state.typing = false; releasePhotos(); const a = $app(); a.replaceChildren(h('div', { class: 'topbar' }, top), h('div', { class: 'hero' }, h('div', { class: 'hero-in' }, ...hero)), h('main', { class: 'screen under' }, ...kids)); window.scrollTo(0, 0); }
 function busy(button, text) { button.disabled = true; button.dataset.label = button.textContent; button.textContent = text; }
 function unbusy(button) { button.disabled = false; button.textContent = button.dataset.label || button.textContent; }
 function say(el, text, kind) { el.textContent = text; el.className = 'say ' + (kind || ''); }
 const when = (iso) => { try { return new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } };
-// The In Case mark (12 Dec 2026, recipe in the Boing brand book): square brackets, line 12 of 74, arms 29, square ends,
+// The In Case mark: square brackets, line 12 of 74, arms 29, square ends,
 // a yellow dot 23.8 across in the middle. Beside the name it is exactly as tall as the capitals (the Tidy rule, see style.css).
 const MARK = '<svg class="mk" viewBox="0 0 74 74" fill="currentColor" aria-hidden="true"><path d="M0 0H29V12H12V62H29V74H0Z"/><path d="M74 0H45V12H62V62H45V74H74Z"/><circle cx="37" cy="37" r="11.9" style="fill:var(--o)"/></svg>';
 const LOGO = "<svg xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"In Case\" class=\"logo\" viewBox=\"-82.0 -1550.0 8889.0 1657.0\"><g fill=\"currentColor\"><rect x=\"0.0\" y=\"-1443.0\" width=\"234.0\" height=\"1443.0\" rx=\"0.0\"/><rect x=\"0.0\" y=\"-1443.0\" width=\"565.5\" height=\"234.0\" rx=\"0.0\"/><rect x=\"0.0\" y=\"-234.0\" width=\"565.5\" height=\"234.0\" rx=\"0.0\"/><rect x=\"1209.0\" y=\"-1443.0\" width=\"234.0\" height=\"1443.0\" rx=\"0.0\"/><rect x=\"877.5\" y=\"-1443.0\" width=\"565.5\" height=\"234.0\" rx=\"0.0\"/><rect x=\"877.5\" y=\"-234.0\" width=\"565.5\" height=\"234.0\" rx=\"0.0\"/><path d=\"M2603.0 0H2301.0V-1443H2603.0ZM2768.0 0V-1072H3050.0V-881H3056.0Q3100.0 -983 3184.5 -1037.5Q3269.0 -1092 3391.0 -1092Q3569.0 -1092 3666.0 -986.0Q3763.0 -880 3763.0 -691V0H3471.0V-630Q3471.0 -736 3421.0 -793.0Q3371.0 -850 3274.0 -850.0Q3177.0 -850 3118.5 -785.0Q3060.0 -720 3060.0 -615V0ZM4916.0 25Q4600.0 25 4416.5 -174.5Q4233.0 -374 4233.0 -722Q4233.0 -1069 4417.0 -1268.5Q4601.0 -1468 4916.0 -1468Q5088.0 -1468 5228.5 -1400.0Q5369.0 -1332 5454.0 -1208.0Q5539.0 -1084 5550.0 -925H5256.0Q5235.0 -1058 5141.5 -1138.0Q5048.0 -1218 4916.0 -1218Q4745.0 -1218 4643.0 -1084.0Q4541.0 -950 4541.0 -723Q4541.0 -492 4642.0 -358.5Q4743.0 -225 4917.0 -225Q5051.0 -225 5142.0 -299.0Q5233.0 -373 5257.0 -501H5551.0Q5526.0 -260 5354.0 -117.5Q5182.0 25 4916.0 25ZM6076.0 -194Q6173.0 -194 6240.5 -250.5Q6308.0 -307 6308.0 -393V-471L6082.0 -457Q6000.0 -451 5955.5 -416.0Q5911.0 -381 5911.0 -324Q5911.0 -264 5956.0 -229.0Q6001.0 -194 6076.0 -194ZM5980.0 17Q5825.0 17 5723.0 -74.0Q5621.0 -165 5621.0 -308Q5621.0 -454 5729.0 -537.0Q5837.0 -620 6038.0 -632L6308.0 -648V-719Q6308.0 -793 6259.5 -835.0Q6211.0 -877 6128.0 -877Q6048.0 -877 5997.5 -841.0Q5947.0 -805 5936.0 -744H5669.0Q5677.0 -902 5804.0 -998.5Q5931.0 -1095 6141.0 -1095Q6347.0 -1095 6471.0 -997.0Q6595.0 -899 6595.0 -737V0H6313.0V-164H6307.0Q6263.0 -80 6173.0 -31.5Q6083.0 17 5980.0 17ZM6715.0 -757Q6715.0 -910 6838.0 -1002.5Q6961.0 -1095 7167.0 -1095Q7368.0 -1095 7490.0 -1001.0Q7612.0 -907 7615.0 -751H7346.0Q7341.0 -816 7292.5 -853.0Q7244.0 -890 7163.0 -890Q7087.0 -890 7041.5 -858.5Q6996.0 -827 6996.0 -775Q6996.0 -697 7136.0 -664L7341.0 -620Q7502.0 -584 7572.5 -515.5Q7643.0 -447 7643.0 -327Q7643.0 -169 7511.0 -73.0Q7379.0 23 7166.0 23Q6954.0 23 6827.0 -71.0Q6700.0 -165 6688.0 -324H6973.0Q6984.0 -256 7035.5 -219.0Q7087.0 -182 7174.0 -182Q7257.0 -182 7304.5 -212.5Q7352.0 -243 7352.0 -296Q7352.0 -337 7322.0 -361.5Q7292.0 -386 7220.0 -403L7022.0 -447Q6715.0 -517 6715.0 -757ZM8219.0 -879Q8124.0 -879 8060.5 -814.0Q7997.0 -749 7989.0 -648H8444.0Q8439.0 -751 8377.5 -815.0Q8316.0 -879 8219.0 -879ZM8448.0 -328H8716.0Q8692.0 -170 8558.5 -73.5Q8425.0 23 8227.0 23Q7980.0 23 7839.5 -125.0Q7699.0 -273 7699.0 -531Q7699.0 -788 7839.0 -941.5Q7979.0 -1095 8216.0 -1095Q8449.0 -1095 8587.0 -949.0Q8725.0 -803 8725.0 -558V-469H7986.0V-451Q7986.0 -336 8053.5 -264.5Q8121.0 -193 8232.0 -193Q8312.0 -193 8370.0 -229.5Q8428.0 -266 8448.0 -328Z\"/></g><g><circle cx=\"721.5\" cy=\"-721.5\" r=\"232.1\" fill=\"#FFD000\"/></g></svg>";
@@ -159,6 +160,12 @@ async function saveFile(text, name, beforeWrite) {
     } catch (e) { state.fileHandle = null; if (e.name === 'AbortError') return 'cancelled'; if (e.name !== 'SecurityError' && e.name !== 'NotAllowedError') throw e; }
   }
   if (beforeWrite) await beforeWrite();
+  // (20 Dec, testers) without a save picker every save is a new download: put the date and time in its name, so the newest is easy to find
+  if (name === 'In Case.html') {
+    const d = new Date(), m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()], hr = d.getHours() % 12 || 12;
+    name = 'In Case ' + d.getDate() + ' ' + m + ' ' + d.getFullYear() + ' ' + hr + '.' + String(d.getMinutes()).padStart(2, '0') + (d.getHours() < 12 ? 'am' : 'pm') + '.html';
+  }
+  state.lastDownload = name.replace(/\.html$/, '');
   const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   return 'downloaded';
@@ -208,13 +215,24 @@ if (!DEMO) {
   for (const ev of ['pageshow', 'focus']) addEventListener(ev, expireQuiet);
   document.addEventListener('visibilitychange', expireQuiet);
 }
+// (20 Dec, testers) Lock with changes not yet in the file asks first. On a phone, closing the page later would lose them.
+function lockAsk() {
+  if (DEMO || MODE !== 'home' || !state.dirty) return lockNow('hand');
+  const save = h('button', { class: 'go' }, 'Save, then lock');
+  save.onclick = async () => { await saveHome(save); if (!state.dirty && state.session) lockNow('hand'); };
+  screen(bar('Back', () => showHome()), h('h1', null, 'Save first?'),
+    h('p', { class: 'lead' }, 'Your latest changes are not in your In Case file yet. Save them, or they are lost when you close In Case.'),
+    h('div', { class: 'actions' }, save, h('button', { class: 'quiet', onclick: () => lockNow('hand') }, 'Lock without saving')));
+}
 function lockNow(why) {
+  const wasTyping = state.typing;
   current = null;
   planOrigin = null;
   state.instance = state.vault?.instance;
   state.key = null; state.session = null; state.contents = null; photoCache.clear(); reading.clear();
   clearTimeout(quietTimer);
-  showUnlock(why === 'quiet' ? 'In Case locked itself after five quiet minutes.' : '');
+  // (20 Dec, testers) the changes are still in this page after a quiet lock, but not in the file: say so, so nobody closes the page and loses them
+  showUnlock(why === 'quiet' ? (MODE === 'home' && state.dirty && !state.vault?.saved ? 'In Case locked itself after five quiet minutes. It is not saved to a file yet: open it with your six words and press Save my In Case.' : MODE === 'home' && state.dirty ? 'In Case locked itself after five quiet minutes. Your latest changes are not in your file yet: open it with your six words and press Save.' : wasTyping ? 'In Case locked itself after five quiet minutes. What you were typing was not kept.' : 'In Case locked itself after five quiet minutes.') : '');
 }
 
 /* ---------- screens ---------- */
@@ -537,7 +555,7 @@ function showUnlock(note, useWords = false) {
     msg, h('div', { class: 'actions open-actions' }, passkey, fallback));
   const withCards = !CARDS_ON ? false : MODE === 'home' ? !!(state.vault && state.vault.keys.some((k) => k.id === 'cards')) : state.hasCards;
   screen(record ? bar('Back', () => showUnlock()) : wordmark(), h('h1', null, 'Open In Case'),
-    h('p', { class: 'lead' }, 'Use the paper in the envelope. Put one word in each box, in order.'), input, offer ? choice : null, msg,
+    h('p', { class: 'lead' }, 'Use the six words you wrote down, or the paper in the envelope. Put one word in each box, in order.'), input, offer ? choice : null, msg,
     h('div', { class: 'actions' }, go, withCards ? h('button', { class: 'quiet', onclick: showOpenCards }, 'Open with two cards') : null),
     MODE === 'home' ? h('p', { class: 'where' }, 'In Case file · off the internet') : null);
   input.focus();
@@ -679,9 +697,9 @@ function showHome(flash) {
   );
 
   const topSave = !DEMO && solo() ? h('button', { class: 'go small', onclick: (ev) => withSavedNote(saveHome)(ev.currentTarget) }, 'Save') : null;   // (18 Dec) the click hands over the button itself; before, this Save did nothing
-  heroScreen(h('header', { class: 'bar' }, wordmark(), topSave ? h('div', { class: 'barbtns' }, topSave, h('button', { class: 'quiet small', onclick: () => lockNow('hand') }, 'Lock')) : h('button', { class: 'quiet small', onclick: DEMO ? () => {
+  heroScreen(h('header', { class: 'bar' }, wordmark(), topSave ? h('div', { class: 'barbtns' }, topSave, h('button', { class: 'quiet small', onclick: async () => { const n = document.querySelector('textarea.note'); if (n && n.value !== (state.contents.note || '')) { state.contents.note = n.value; await persistQueued(h('p')); } lockAsk(); } }, 'Lock')) : h('button', { class: 'quiet small', onclick: DEMO ? () => {
       if (confirm('Reset the Morgan family demo? This will clear your demo changes. This cannot be undone.')) openSample();
-    } : () => lockNow('hand') }, DEMO ? 'Reset' : 'Lock')), [
+    } : lockAsk }, DEMO ? 'Reset' : 'Lock')), [
     h('h1', null, 'Your In Case'),
     h('div', { class: 'big9' }, h('b', null, String(filled)), h('span', null, 'of ' + SECTIONS.length + ' parts filled')),
     h('div', { class: 'segs' }, SECTIONS.map((s, i) => h('span', { class: counts[i] ? 'on' : '' }))),
@@ -692,7 +710,7 @@ function showHome(flash) {
     DEMO ? h('div', { class: 'actions demo-actions' },
       h('button', { class: 'quiet', onclick: tryPaper }, 'Try a document'),
       h('button', { class: 'quiet', onclick: showHandbook }, 'Handbook')) : null,
-    h('section', { class: 'blk' }, h('h2', null, DEMO ? 'Family note' : 'Start here'), h('p', { class: 'fine' }, DEMO ? 'Try changing the note. Use made-up details only.' : 'This note goes in the printed handbook. Leave out passwords, codes and account numbers.'), note, h('div', { class: 'actions' }, saveNote)),
+    h('section', { class: 'blk' }, h('h2', null, DEMO ? 'Family note' : 'Start here'), h('p', { class: 'fine' }, DEMO ? 'Try changing the note. Use made-up details only.' : 'This note goes in the printed handbook. Keep passwords, codes and account numbers out of it. They are safe in the parts below.'), note, h('div', { class: 'actions' }, saveNote)),
     DEMO ? null : backupReminder(c, safety, refreshStatus),
     hintBox,
     h('section', { class: 'blk' }, h('h2', null, 'What’s inside'), tiles),
@@ -797,8 +815,9 @@ async function saveHome(button, first) {
     if ((result === 'saved' || (result === 'downloaded' && solo())) && current) state.dirty = false;
     if (!button.isConnected) return;
     if (!current) return alertSoft(solo() ? 'There are newer changes. Press Save again.' : 'There are newer changes. Save this home copy again.');
-    if (solo()) return showHome(result === 'saved' ? (first ? 'Your In Case is saved. Start with the note below.' : 'Saved into your In Case file.')
-      : 'Saved as a new file in your downloads or Files. From now on, use the newest In Case file and delete the older ones.');
+    if (solo()) return showHome(first ? (result === 'saved' ? 'Your In Case is saved. Start with the note below.' : 'Your In Case is saved in your downloads or Files, as “' + state.lastDownload + '”. Start with the note below.')
+      : result === 'saved' ? 'Saved into your In Case file.'
+      : 'Saved as a new file, “' + state.lastDownload + '”, in your downloads or Files. Next time, open the one with the newest date.');
     showHome(result === 'saved' ? 'Saved into the file.' : 'Check your downloads. Open the new file and check your changes before replacing the old copy.');
   } catch { if (button.isConnected) alertSoft('Couldn’t save the file. Keep the old copy and try again.'); }
   finally { unbusy(button); }
@@ -974,7 +993,7 @@ function showSection(sid, flash) {
     h('div', { class: 'actions' },
       DEMO ? (sid === 'insurance' ? h('button', { class: 'go', onclick: tryPaper }, 'Try a sample document') : null) : h('button', { class: 'go', onclick: () => pick((tid) => choosePhotos(sid, tid)) }, 'Add with photos'),
       h('button', { class: 'quiet', onclick: () => pick((tid) => typeItIn(sid, tid)) }, 'Type it in')),
-    h('p', { class: 'fine' }, DEMO ? 'Use made-up details. Photos are off in this demo.' : 'Take a photo of a paper and In Case fills in the lines for you. Photos are read right here on this device. Nothing is sent anywhere to be read.'));
+    h('p', { class: 'fine' }, DEMO ? 'Use made-up details. Photos are off in this demo.' : 'Take a photo of a paper and In Case tries to fill in the lines for you. Photos are read right here on this device. Nothing is sent anywhere to be read.'));
 }
 
 function showTypes(sid, then) {
@@ -1071,7 +1090,8 @@ async function showEntry(id) {
   const t = typeOf(e); const isReading = reading.has(e.id);
   const edited = new Set();
   current = { screen: 'entry', id, edited };
-  const leave = () => { if (e.typed && e.draft && !e.photos?.length && !Object.entries(e.fields).some(([k, v]) => v && !(e.preset || []).includes(k))) state.contents.entries = state.contents.entries.filter((x) => x !== e); e.draft ? showSection(e.section) : showPaper(e.id); };
+  let warned = false;
+  const leave = () => { if (state.typing && !warned) { warned = true; return say(msg, e.draft ? 'You typed something. Press Save record to keep it, or Back again to leave without it.' : 'You changed this. Press Save record to keep it, or Back again to leave it as it was.', 'bad'); } if (e.typed && e.draft && !e.photos?.length && !Object.entries(e.fields).some(([k, v]) => v && !(e.preset || []).includes(k))) state.contents.entries = state.contents.entries.filter((x) => x !== e); e.draft ? showSection(e.section) : showPaper(e.id); };
   const msg = h('p', { class: 'say' });
   const photoBox = h('div', { class: 'photos' });
   const fields = h('div', { class: 'fields' });
@@ -1085,7 +1105,7 @@ async function showEntry(id) {
     const unsure = (e.unsure || []).includes(f.key);
     const label = h('div', { class: 'label' }, h('label', { for: id2 }, f.label), unsure ? h('span', { class: 'check' }, 'Check this') : null);
     input.addEventListener('input', () => { edited.add(f.key); const c = label.querySelector('.check'); if (c) c.remove(); e.unsure = (e.unsure || []).filter((k) => k !== f.key); });
-    const wrap = f.kind === 'secret' ? h('div', { class: 'secret' }, input, h('button', { class: 'quiet small', type: 'button', onclick: (ev) => { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; ev.target.textContent = show ? 'Hide' : 'Reveal'; } }, 'Reveal')) : input;
+    const wrap = f.kind === 'secret' ? h('div', { class: 'secret' }, input, h('button', { class: 'quiet small', type: 'button', onclick: (ev) => { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; ev.target.textContent = show ? 'Hide' : 'Show'; } }, 'Show')) : input;
     inputs[f.key] = input; fields.append(h('div', { class: 'field' + (unsure ? ' unsure' : '') }, label, wrap));
   }
   const save = h('button', { class: 'go', onclick: async () => {
@@ -1095,13 +1115,16 @@ async function showEntry(id) {
       inputs.number.select();
       return;
     }
+    // (20 Dec, testers) an empty record would count a part as filled: at least one typed line or a photo is needed
+    const typedSomething = Object.entries(inputs).some(([k, input]) => input.value.trim() && !(e.preset || []).includes(k));   // a kind the person chose counts; one filled in for them (Checking) does not
+    if (!typedSomething && !(e.photos && e.photos.length) && !e.photo) { say(msg, 'Type at least one thing before you save.', 'bad'); Object.values(inputs).find((i) => i.tagName !== 'SELECT')?.focus(); return; }
     for (const [k, input] of Object.entries(inputs)) e.fields[k] = input.value.trim();
     e.draft = false; delete e.typed; delete e.preset; e.updated = new Date().toISOString();
     busy(save, 'Saving…'); const ok = await persistQueued(msg); unbusy(save);
-    if (ok) { const next = entriesOf(e.section).find((x) => x.draft && !reading.has(x.id)); next ? showEntry(next.id) : showPaper(e.id); }
-  } }, 'Save');
+    if (ok) { const next = entriesOf(e.section).find((x) => x.draft && !reading.has(x.id)); next ? showEntry(next.id) : showPaper(e.id, !DEMO && MODE === 'home' && state.dirty ? (solo() ? 'Record kept here. Press Save to put it in your In Case file.' : saveHint('Record saved here.')) : ''); }
+  } }, 'Save record');   // (19 Dec) was "Save": in a file copy it keeps the record here, and the file itself is saved from the home screen
   const del = h('button', { class: 'quiet', onclick: async () => {
-    if (!confirm('Delete “' + entryTitle(e) + '” and its attached photos? This cannot be undone.')) return;
+    if (!confirm('Delete “' + entryTitle(e) + '”' + (e.photos?.length ? ' and its photos' : '') + '? This cannot be undone.')) return;
     busy(del, 'Deleting…');
     if (await removeEntry(e, msg) && del.isConnected) showSection(e.section, 'Deleted.');
     else unbusy(del);
@@ -1171,7 +1194,7 @@ async function showEntry(id) {
 }
 
 /* ---------- a saved paper, shown as a clean page (like a recipe card), not a form ---------- */
-function showPaper(id) {
+function showPaper(id, flash) {
   const e = (state.contents.entries || []).find((x) => x.id === id); if (!e) return showHome();
   if (e.type === 'letter') return readLetter(e);
   if (e.draft) return showEntry(id);
@@ -1212,11 +1235,14 @@ function showPaper(id) {
     callBtn, ...wheres, facts.length ? h('div', { class: 'facts' }, facts) : null, longText, notes);
   screen(bar(sec.name, () => showSection(e.section)), backToPlan(),
     h('div', { class: 'paper-grid' }, card, (e.photos || []).length || (DEMO && e.samplePaper) ? photos : null),
+    flash ? h('p', { class: 'say good' }, flash) : null,
+    // (20 Dec, testers) the page that says "press Save" has the Save button right there
+    flash && !DEMO && solo() && state.dirty ? h('div', { class: 'actions' }, h('button', { class: 'go', onclick: (ev) => saveHome(ev.currentTarget) }, 'Save')) : null,
     h('div', { class: 'actions pair' }, h('button', { class: 'quiet', onclick: () => showEntry(e.id) }, 'Edit'), shareButton(e)));
 }
 
 /* ---------- share one page (18 Dec 2026): the owner hands one thing to one person, by text message, email or any app ----------
-   Nothing goes through Boing or any server: the words go from this device straight to the phone's own share menu.
+   Nothing goes through unfunded.ai or any server: the words go from this device straight to the phone's own share menu.
    Passwords and account numbers are left out unless the owner switches them on for that one message. */
 const SHARE_ICON = '<svg class="shico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
 function shareButton(e, cls = 'quiet') {
@@ -1226,30 +1252,42 @@ function shareButton(e, cls = 'quiet') {
 }
 const secretsOf = (e) => { const t = typeOf(e); return t ? t.fields.filter((f) => f.kind === 'secret' && F(e, f.key)) : []; };
 // The message, in plain words. `include` holds the keys of the secret fields the owner switched on.
-function shareText(e, include = new Set()) {
+// One message, in parts: a name, a line under it, then a small heading and its words for each thing. The preview on
+// the Share screen and the words that are sent both come from these parts, so they can never differ.
+// Headings are capital letters because a text message has no bold.
+function shareParts(e, include = new Set()) {
   if (e.type === 'letter') {
-    const f = e.fields;
-    return [f.to ? 'For ' + f.to : null, String(f.text || '').trim() || null, f.from && !String(f.text || '').trim().endsWith(f.from) ? f.from : null].filter(Boolean).join('\n\n');
+    const f = e.fields, body = String(f.text || '').trim();
+    return { letter: true, title: f.to ? 'For ' + f.to : '', sub: '', blocks: body ? body.split(/\n\s*\n/).map((x) => ({ label: '', value: x.trim() })).filter((b) => b.value) : [],
+      sig: f.from && !body.endsWith(f.from) ? f.from : '' };
   }
-  const t = typeOf(e); if (!t) return entryTitle(e);
+  const t = typeOf(e); if (!t) return { title: entryTitle(e), sub: '', blocks: [] };
   const v = (k) => F(e, k);
   const sub = [t.title !== 'kind' && v('kind') && t.fields.some((f) => f.key === 'kind') ? v('kind') : t.name, v('role'), v('trade')].filter(Boolean).join(' · ');
-  const top = [entryTitle(e), e.type !== 'wish' && sub ? sub : null].filter(Boolean).join('\n');
-  const skip = new Set([t.title, 'kind', 'role', 'trade', 'notes', 'text']);
-  // Same order as the page. Short lines stay together; anything long gets a paragraph of its own.
-  const blocks = [top]; let run = [];
-  const flush = () => { if (run.length) blocks.push(run.join('\n')); run = []; };
-  for (const f of t.fields) {
+  const skip = new Set([t.title, 'kind', 'role', 'trade']);
+  const blocks = [];
+  for (const f of t.fields) {          // same order as the page
     if (skip.has(f.key) || !v(f.key)) continue;
     if (f.kind === 'secret' && !include.has(f.key)) continue;
-    if (e.type === 'legal' && f.key === 'done') { run.push(v('done') === 'Yes' ? 'Done' : 'Not done'); continue; }
-    if (f.kind === 'long' || v(f.key).includes('\n')) { flush(); blocks.push(f.label + ':\n' + v(f.key)); }
-    else run.push(f.label + ': ' + v(f.key));
+    if (e.type === 'legal' && f.key === 'done') { blocks.push({ label: 'Status', value: v('done') === 'Yes' ? 'Done' : 'Not done' }); continue; }
+    blocks.push({ label: f.label, value: v(f.key), locked: f.kind === 'secret' });
   }
-  flush();
-  if (v('text')) blocks.push(v('text'));
-  if (v('notes')) blocks.push(v('notes'));
-  return blocks.filter(Boolean).join('\n\n');
+  return { title: entryTitle(e), sub: e.type !== 'wish' ? sub : '', blocks };
+}
+const shareHead = (label) => label.toUpperCase();
+function shareText(e, include = new Set()) {
+  const p = shareParts(e, include);
+  const top = [p.title, p.sub].filter(Boolean).join('\n');
+  return [top, ...p.blocks.map((b) => (b.label ? shareHead(b.label) + '\n' : '') + b.value), p.sig].filter(Boolean).join('\n\n');
+}
+// The same parts, drawn: this is the preview. Every word in it is a word that is sent, in the same order.
+function sharePreview(box, e, include) {
+  const p = shareParts(e, include);
+  box.className = 'sharecard' + (p.letter ? ' isletter' : '');
+  box.replaceChildren(...[
+    p.title || p.sub ? h('div', { class: 'sc-top' }, p.title ? h('b', null, p.title) : null, p.sub ? h('span', null, p.sub) : null) : null,
+    ...p.blocks.map((b) => h('div', { class: 'sc-row' + (b.locked ? ' locked' : '') }, b.label ? h('small', null, shareHead(b.label)) : null, h('p', null, b.value))),
+    p.sig ? h('div', { class: 'sc-sig' }, p.sig) : null].filter(Boolean));
 }
 let mailing = false;                             // an email link must not set off the "you have unsaved changes" question
 async function copyText(text) {
@@ -1268,11 +1306,11 @@ function showShare(id) {
   const secrets = letter ? [] : secretsOf(e);
   const include = new Set();
   const title = letter ? 'Letter for ' + (e.fields.to || 'someone') : entryTitle(e);
-  const preview = h('div', { class: 'sharetext', 'aria-label': 'What gets sent' });
+  const preview = h('div', { class: 'sharecard', 'aria-label': 'What gets sent' });
   const warn = h('p', { class: 'sharewarn' });
   const msg = h('p', { class: 'say', role: 'status' });
   const paint = () => {
-    preview.textContent = shareText(e, include);
+    sharePreview(preview, e, include);
     warn.textContent = include.size
       ? 'This message now holds ' + (include.size === 1 ? 'something' : 'things') + ' you keep locked. Send it only to someone you trust.'
       : 'Once it’s sent, it’s outside In Case. Whoever gets the message can read it.';
@@ -1291,7 +1329,7 @@ function showShare(id) {
   } }, 'Copy');
   const mailB = h('button', { class: 'quiet', onclick: () => {
     mailing = true; setTimeout(() => { mailing = false; }, 3000);
-    // target _top: inside the demo phone on boing.land the link must open the mail app, not load inside the little phone
+    // target _top: inside the demo phone on unfunded.ai the link must open the mail app, not load inside the little phone
     const a = h('a', { href: 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(shareText(e, include)), target: '_top', hidden: true });
     document.body.append(a); a.click(); a.remove();
   } }, 'Email');
@@ -1331,7 +1369,7 @@ function showShare(id) {
   }
   paint();
   screen(bar('Back', back), backToPlan(),
-    h('p', { class: 'eyebrow shareeye' }, 'Share'), h('h1', null, title),
+    h('h1', { class: 'shareh' }, 'Share'),
     h('p', { class: 'lead' }, 'This is what gets sent. Nothing else.'),
     preview,
     ticks.length ? h('div', { class: 'shareticks' }, h('p', { class: 'fine' }, 'Passwords and account numbers are left out unless you tick them.'), ticks) : null,
@@ -1345,7 +1383,7 @@ function showShare(id) {
 const letters = () => (state.contents.entries || []).filter((e) => e.section === 'letters' && e.type === 'letter' && (e.fields.to || e.fields.text));
 const isSealed = (e) => e.fields.sealed !== 'No';
 const tinyMark = () => { const i = h('i', { class: 'lmk', 'aria-label': 'Sealed' }); i.innerHTML = MARK; return i; };
-const opened = () => state.contents.happened === 'died';
+const opened = () => state.contents.happened === 'died' || !!state.contents.lettersOpened;   // (20 Dec, testers) once opened, letters stay open even if the choice changes
 function newLetter() {
   const last = letters().map((e) => e.fields.from).filter(Boolean).pop() || '';
   const e = { id: newId(), section: 'letters', type: 'letter', fields: { to: '', from: last, sealed: 'Yes', text: '' }, unsure: [], photos: [], draft: true, created: new Date().toISOString() };
@@ -1366,7 +1404,7 @@ function showLetters(flash) {
     flash ? h('p', { class: 'say good' }, flash) : null,
     L.length ? h('div', { class: 'lrows' }, L.map(env)) : h('p', { class: 'lempty' }, 'No letters yet.'),
     h('div', { class: 'actions' }, h('button', { class: 'go', onclick: newLetter }, L.length ? 'Write another letter' : 'Write a letter')),
-    h('p', { class: 'fine' }, '“Has died” opens the sealed letters.'));
+    opened() ? null : h('p', { class: 'fine' }, '“Has died” opens the sealed letters.'));
 }
 function writeLetter(e, fresh) {
   current = null;
@@ -1445,6 +1483,12 @@ const done = (sid) => (state.contents.entries || []).filter((e) => e.section ===
 const F = (e, k) => (e.fields && e.fields[k] ? String(e.fields[k]).trim() : '');
 const today = () => new Date().toLocaleDateString([], { dateStyle: 'long' });
 
+// (20 Dec, testers) Has died also opens the sealed letters, so a mistaken tap gets one calm question first
+function confirmDied(pick) {
+  screen(bar('Back', showWhatHappened), h('h1', null, 'Has died'),
+    h('p', { class: 'lead' }, 'This opens the sealed letters, and the checklist for the days ahead. Take your time.'),
+    h('div', { class: 'actions' }, h('button', { class: 'go', onclick: () => pick('died') }, 'Yes, open them'), h('button', { class: 'quiet', onclick: showWhatHappened }, 'Go back')));
+}
 function showWhatHappened() {
   current = null;
   const pick = async kind => {
@@ -1453,47 +1497,48 @@ function showWhatHappened() {
     buttons.forEach(b => { b.disabled = true; });
     const previous = contents.happened;
     contents.happened = kind;
+    if (kind === 'died') contents.lettersOpened = true;
     const msg = h('p', { class: 'say', role: 'alert' });
     const ok = await persistQueued(msg, null, () => { contents.happened = previous; });
-    if (!buttons[0].isConnected || contents !== state.contents) return;
+    if ((buttons[0] && !buttons[0].isConnected) || contents !== state.contents) return;
     // Keep the emergency steps available even when the connection fails.
     showPlan(kind, ok ? '' : 'Your choice wasn’t saved. You can still use this checklist.');
   };
-  screen(bar('Back', () => showHome()), h('h1', null, 'What happened?'),
+  screen(bar('Home', () => showHome()), h('h1', null, 'Something happened?'),
     h('p', { class: 'lead' }, 'Pick one. In Case shows what to do today, this week and this month.'),
     h('button', { class: 'choice y', onclick: () => pick('hospital') }, h('b', null, 'In the hospital'), h('small', null, 'Or can’t take care of things for a while.')),
-    h('button', { class: 'choice k', onclick: () => pick('died') }, h('b', null, 'Has died'), h('small', null, 'Take a breath. You don’t have to do everything today.')));
+    h('button', { class: 'choice k', onclick: () => (state.contents.happened !== 'died' && (state.contents.entries || []).some((e) => e.section === 'letters' && !e.draft && isSealed(e))) ? confirmDied(pick) : pick('died') }, h('b', null, 'Has died'), h('small', null, 'Take a breath. You don’t have to do everything today.')));
 }
 
 function planFor(kind) {
   const n = (sid) => done(sid).length;
   const people = done('people');
   const item = (id, title, text, sid, extra) => ({ id, title, text, sid, extra });
-  const callList = people.length ? h('div', { class: 'calls' }, people.slice(0, 4).map((e) => h('div', { class: 'call' },
+  const callList = people.length ? h('div', { class: 'calls' }, people.map((e) => h('div', { class: 'call' },
     h('div', null, h('b', null, F(e, 'name') || 'Someone'), h('small', null, F(e, 'role'))),
-    F(e, 'phone') ? h('a', { class: 'tel', href: DEMO ? null : 'tel:' + F(e, 'phone').replace(/[^\d+]/g, '') }, F(e, 'phone')) : null))) : null;
+    F(e, 'phone') ? h('a', { class: 'tel', href: DEMO ? null : 'tel:' + F(e, 'phone').replace(/[^\d+]/g, '') }, F(e, 'phone')) : h('small', null, 'No number saved. Look in the phone’s contacts.')))) : null;
   const note = state.contents.note ? h('div', { class: 'thenote' }, state.contents.note) : null;
   const L = [];
   const add = (when, it) => { if (it) L.push({ when, ...it }); };
   add('today', note ? item('note', 'Read this first', 'Written for you, for this day.', null, note) : null);
   add('today', item('call', 'Call these people', people.length ? (DEMO ? 'Example numbers only.' : 'Tap a number to call.') : 'No names were added. Look in the phone’s contacts.', 'people', callList));
   if (kind === 'hospital') {
-    add('today', item('health', 'Doctors and health wishes', n('health') ? n('health') + ' saved' : 'Nothing saved here yet.', 'health'));
+    add('today', item('health', 'Doctors, medicines and health wishes', n('health') ? n('health') + ' saved' : 'Nothing added yet.', 'health'));
     if (n('pets')) add('today', item('pets', 'Feed and look after the pets', 'Food, the vet and who takes them.', 'pets'));
-    add('week', item('bills', 'Bills that keep coming', n('bills') ? 'What they are and where they’re paid from.' : 'Nothing saved here yet.', 'bills'));
+    add('week', item('bills', 'Bills that keep coming', n('bills') ? 'What they are and where they’re paid from.' : 'Nothing added yet.', 'bills'));
     add('week', item('home', 'The house', 'Alarm, water, and who fixes what.', 'home'));
-    add('month', item('insurance', 'Insurance', n('insurance') ? n('insurance') + ' policies, with the phone for claims.' : 'Nothing saved here yet.', 'insurance'));
+    add('month', item('insurance', 'Insurance', n('insurance') ? n('insurance') + (n('insurance') === 1 ? ' policy' : ' policies') + ', with the phone for claims.' : 'Nothing added yet.', 'insurance'));
     add('month', item('money', 'Where the money is', 'Banks, investments and loans.', 'money'));
   } else {
-    add('today', item('wishes', 'Read the wishes', n('wishes') ? 'Funeral, music and more.' : 'Nothing saved here yet.', 'wishes'));
+    add('today', item('wishes', 'Read the wishes', n('wishes') ? 'Funeral, music and more.' : 'Nothing added yet.', 'wishes'));
     if (n('pets')) add('today', item('pets', 'Feed and look after the pets', 'Food, the vet and who takes them.', 'pets'));
     add('week', item('papers', 'The important papers', 'Where they are kept, and who the attorney is.', 'papers'));
-    add('week', item('insurance', 'Call the insurance companies', n('insurance') ? n('insurance') + ' policies, with the phone for claims.' : 'Nothing saved here yet.', 'insurance'));
-    if (n('letters')) add('week', item('letters', 'Letters', n('letters') + (n('letters') === 1 ? ' letter' : ' letters') + ' for the family.', 'letters'));
-    add('month', item('bills', 'Bills that keep coming', 'Stop them or move them.', 'bills'));
+    add('week', item('insurance', 'Call the insurance companies', n('insurance') ? n('insurance') + (n('insurance') === 1 ? ' policy' : ' policies') + ', with the phone for claims.' : 'Nothing added yet.', 'insurance'));
+    if (n('letters')) add('today', item('letters', 'Letters', n('letters') + (n('letters') === 1 ? ' letter' : ' letters') + ' for the family.', 'letters'));
+    add('month', item('bills', 'Bills that keep coming', 'Pause or move them when you are ready.', 'bills'));
     add('month', item('money', 'Banks and accounts', 'Where the money is.', 'money'));
     if (n('cars')) add('month', item('cars', 'The cars', 'Titles, loans and spare keys.', 'cars'));
-    add('month', item('digital', 'Phones, email and accounts', 'Codes and passwords are in here.', 'digital'));
+    add('month', item('digital', 'Phones, email and accounts', 'The codes are in In Case, under Digital life. Not in the printed handbook.', 'digital'));
   }
   return L;
 }
@@ -1545,7 +1590,8 @@ function showHandbook() {
   const whereRows = [];
   for (const e of (state.contents.entries || []).filter((x) => !x.draft)) {
     const t = typeOf(e); if (!t) continue;
-    const locations = { bank: ['where'], invest: ['where'], debt: ['where'], policy: ['where'], property: ['deed', 'where'], car: ['title'], legal: ['where'], paper: ['where'] };
+    const locations = { bank: ['where'], invest: ['where'], debt: ['where'], cash: ['where'], policy: ['where'], car: ['title'], paper: ['where'] };   // (20 Dec) legal papers print once, under The legal papers; the safe deposit box says where the key is
+    if (t.id === 'box') { whereRows.push(line('Safe deposit box', [F(e, 'bank'), F(e, 'number') && 'box ' + F(e, 'number'), F(e, 'key') && 'key: ' + F(e, 'key')].filter(Boolean).join(' · '))); continue; }
     for (const k of locations[t.id] || []) if (F(e, k)) whereRows.push(line(entryTitle(e) + (k === 'where' ? '' : ' · ' + t.fields.find((f) => f.key === k).label.toLowerCase()), F(e, k)));
   }
   const savedLegal = done('papers').filter(x => x.type === 'legal');
@@ -1556,18 +1602,26 @@ function showHandbook() {
     if (!papers.length) return [line(k, 'Not added')];
     return papers.map(e => {
       const status = F(e, 'done') === 'Yes' ? 'Done' : F(e, 'done') === 'No' ? 'Not done yet' : 'Status not set';
-      return line(k, [status, F(e, 'where')].filter(Boolean).join(' · '));
+      return line(k, [status, F(e, 'who') && 'attorney ' + F(e, 'who'), F(e, 'where')].filter(Boolean).join(' · '), F(e, 'phone'));
     });
   });
   const book = h('article', { class: 'book' },
     h('header', { class: 'cover' }, h('div', { class: 'printonly' }, wordmark()), h('h1', null, 'Handbook'), h('p', null, DEMO ? 'Sample handbook for the Morgan family' : 'Printed ' + today() + '. If this date is old, print a fresh one from In Case.'),
-      h('p', { class: 'warn' }, 'Check your notes for private details before printing. Password and account number fields stay in In Case.')),
+      h('p', { class: 'warn noprint' }, DEMO ? 'In your own In Case, Print is at the top of this page.' : 'Check your notes for private details before printing. Password and account number fields stay in In Case.')),
     sec('First', [h('ol', { class: 'first' }, h('li', null, state.contents.cards ? 'Open In Case with the envelope from the safe, or with two of the three cards.' : 'Open In Case with the envelope from the safe.'), h('li', null, 'Press “Something happened?”.'), h('li', null, 'Do today’s steps. The rest can wait.'))]),
     state.contents.note ? sec('Read this first', [h('div', { class: 'thenote' }, state.contents.note)]) : null,
-    sec('People to call', done('people').map((e) => line(F(e, 'name'), F(e, 'role'), [F(e, 'phone'), F(e, 'email')].filter(Boolean).join(' · ')))),
-    sec('Insurance', done('insurance').map((e) => line(F(e, 'company') || 'Insurance', [F(e, 'kind'), F(e, 'agent') && 'agent ' + F(e, 'agent')].filter(Boolean).join(' · '), F(e, 'phone')))),
-    sec('Doctors', done('health').filter((e) => e.type === 'doctor').map((e) => line(F(e, 'name'), F(e, 'role'), F(e, 'phone')))),
-    sec('Pets', done('pets').map((e) => line(F(e, 'name'), [F(e, 'kind'), F(e, 'who') && 'goes to ' + F(e, 'who'), F(e, 'vet') && 'vet ' + F(e, 'vet')].filter(Boolean).join(' · '), F(e, 'phone')))),
+    sec('People to call', done('people').map((e) => line(F(e, 'name'), [F(e, 'role'), F(e, 'why')].filter(Boolean).join(' · '), [F(e, 'phone'), F(e, 'email')].filter(Boolean).join(' · ')))),
+    sec('Insurance', done('insurance').map((e) => line(F(e, 'company') || 'Insurance', [F(e, 'kind'), F(e, 'number') && 'policy ' + F(e, 'number'), F(e, 'agent') && 'agent ' + F(e, 'agent')].filter(Boolean).join(' · '), F(e, 'phone') && 'Claims ' + F(e, 'phone')))),
+    // (20 Dec, testers) the checklists point to bills and wishes, so the paper has them too; amounts and account numbers stay in In Case
+    sec('Bills that keep coming', done('bills').map((e) => line(F(e, 'kind') || 'Bill', [F(e, 'company'), F(e, 'often'), F(e, 'paid') && 'paid from ' + F(e, 'paid')].filter(Boolean).join(' · '), F(e, 'phone')))),
+    sec('Wishes', done('wishes').map((e) => line(F(e, 'kind') || 'Wish', F(e, 'text')))),
+    // (20 Dec, testers) the hospital needs allergies and medicines first; names and doses only, never a code
+    sec('Allergies and things to know', done('health').filter((e) => e.type === 'hnote').map((e) => line(F(e, 'what') || F(e, 'kind'), [F(e, 'what') ? F(e, 'kind') : '', F(e, 'text')].filter(Boolean).join(' · ')))),
+    sec('Medicines', done('health').filter((e) => e.type === 'medicine').map((e) => line(F(e, 'name'), [F(e, 'dose'), F(e, 'for') && 'for ' + F(e, 'for')].filter(Boolean).join(' · ')))),
+    sec('Doctors', done('health').filter((e) => e.type === 'doctor').map((e) => line(F(e, 'name'), [F(e, 'role'), F(e, 'what')].filter(Boolean).join(' · '), F(e, 'phone')))),
+    sec('Pets', done('pets').map((e) => line(F(e, 'name'), [F(e, 'kind'), F(e, 'food'), /^none$/i.test(F(e, 'meds') || '') ? '' : F(e, 'meds'), F(e, 'who') && 'goes to ' + F(e, 'who'), F(e, 'vet') && 'vet ' + F(e, 'vet')].filter(Boolean).join(' · '), F(e, 'phone')))),
+    sec('The house', done('home').filter((e) => e.type === 'property').map((e) => line(entryTitle(e), [F(e, 'deed') && 'deed: ' + F(e, 'deed'), F(e, 'where') && 'papers: ' + F(e, 'where')].filter(Boolean).join(' · '))).concat(done('home').filter((e) => e.type === 'house').map((e) => line(F(e, 'kind'), F(e, 'place'), [F(e, 'who'), F(e, 'phone')].filter(Boolean).join(' · '))))),
+    sec('Who fixes what', done('home').filter((e) => e.type === 'fixer').map((e) => line(F(e, 'name'), F(e, 'trade'), F(e, 'phone')))),
     sec('Where the papers are', whereRows),
     sec('The legal papers', legal));
   screen(h('div', { class: 'noprint' }, bar('Back', () => showHome()), DEMO ? null : h('div', { class: 'actions' }, h('button', { class: 'go', onclick: () => window.print() }, 'Print'))), book);
@@ -1588,14 +1642,14 @@ function askForEnvelope() {
 }
 
 function showEnvelope(words, back) {
-  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : solo() ? 'unfunded.ai/in-case/open, and choose the In Case file' : 'The In Case file on the USB stick';
+  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : 'unfunded.ai/in-case/open';
   const sheet = h('article', { class: 'book env' },
     h('div', { class: 'printonly' }, wordmark()),
     h('h1', null, 'If something happens, open this.'),
-    h('div', { class: 'envbox' }, h('small', null, MODE === 'online' ? 'Open this address' : 'Open'), h('b', { class: 'addr' }, where)),
-    solo() ? h('div', { class: 'envbox' }, h('small', null, 'The In Case file is kept here (write it down)'), h('b', { class: 'addr fill' }, '\u00a0')) : null,
+    h('div', { class: 'envbox' }, h('small', null, MODE === 'online' ? 'Open this address' : 'On a phone, open this address'), h('b', { class: 'addr' }, where)),
+    MODE === 'home' ? h('div', { class: 'envbox' }, h('small', null, 'The In Case file is kept here (write it down)'), h('b', { class: 'addr fill' }, '\u00a0')) : null,
     h('div', { class: 'envbox' }, h('small', null, 'Type these six words, one in each box'), h('ol', { class: 'words' }, words.map((w) => h('li', null, w)))),
-    h('ol', { class: 'first' }, h('li', null, MODE === 'online' ? 'Open the address on a phone or computer.' : solo() ? 'Find the In Case file. On a computer, double-click it. On a phone, open the address above and choose it.' : 'Put the USB stick in a computer and double-click In Case.'), h('li', null, MODE === 'online' ? 'If asked, choose “Use the six words instead”. Enter the words and tap “Open”.' : 'Type the six words and press “Open”.'), h('li', null, 'Press “Something happened?”.')),
+    h('ol', { class: 'first' }, h('li', null, MODE === 'online' ? 'Open the address on a phone or computer.' : 'Find the In Case file. On a computer, double-click it. On a phone, open the address above, press “Open my In Case” and choose the file.'), h('li', null, MODE === 'online' ? 'If asked, choose “Use the six words instead”. Enter the words and tap “Open”.' : 'Type the six words and press “Open”.'), h('li', null, 'Press “Something happened?”.')),
     h('p', { class: 'warn' }, 'Anyone with this sheet can open everything. Seal it in an envelope and keep it in the safe. Printed ' + today() + '.'));
   screen(h('div', { class: 'noprint' }, bar('Back', back), h('div', { class: 'actions' }, h('button', { class: 'go', onclick: () => window.print() }, 'Print'))), sheet);
 }
@@ -1668,13 +1722,13 @@ function showCards() {
 
 function showCardSheet(cards, names) {
   current = null;
-  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : 'The In Case file on the USB stick';
+  const where = MODE === 'online' ? location.origin.replace(/^https?:\/\//, '') : 'unfunded.ai/in-case/open';
   const one = (words, i) => h('article', { class: 'ccard' },
     h('div', { class: 'cchead' }, h('div', { class: 'ccbadge' }, 'Card ' + (i + 1) + ' of 3'), names[i] ? h('div', { class: 'ccfor' }, 'For ' + names[i]) : null, h('div', { class: 'ccmark' }, wordmark())),
     h('p', { class: 'ccrule' }, 'Alone, this card opens nothing. Together with one other card, it opens In Case.'),
-    h('div', { class: 'ccaddr' }, h('small', null, MODE === 'online' ? 'Go to' : 'Open'), h('b', null, where)),
+    h('div', { class: 'ccaddr' }, h('small', null, MODE === 'online' ? 'Go to' : 'On a phone, open'), h('b', null, where)),
     h('ol', { class: 'ccwords' }, words.map((w) => h('li', null, w))),
-    h('p', { class: 'ccsteps' }, MODE === 'online' ? 'Go to the address, press “Open with two cards”, and type this card and one other card.' : 'Double-click In Case on the USB stick, press “Open with two cards”, and type this card and one other card.'),
+    h('p', { class: 'ccsteps' }, MODE === 'online' ? 'Go to the address, press “Open with two cards”, and type this card and one other card.' : 'Double-click the In Case file (on a phone, open the address above and choose the file), press “Open with two cards”, and type this card and one other card.'),
     h('p', { class: 'ccfine' }, 'Keep it somewhere safe. Never keep two cards in the same place. Made ' + today() + '.'));
   screen(
     h('div', { class: 'noprint' }, bar('Home', () => showHome('The three cards are made.')),
@@ -1773,5 +1827,7 @@ function alertSoft(text) {
   p.scrollIntoView({block: 'center'});
 }
 
+// (20 Dec, testers) remember when something was typed on this screen and not kept yet
+document.addEventListener('input', (ev) => { if (ev.target.matches?.('textarea, select, input:not([type=file])') && !ev.target.closest?.('.words, .wordboxes')) state.typing = true; }, true);
 addEventListener('beforeunload', (e) => { if (MODE === 'home' && state.dirty && !mailing) { e.preventDefault(); e.returnValue = ''; } });
 addEventListener('DOMContentLoaded', DEMO ? openSample : () => { PRISTINE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; start(); });

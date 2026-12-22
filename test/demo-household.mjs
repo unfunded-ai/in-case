@@ -1,4 +1,4 @@
-// A made-up household (the Morgans) that fills In Case, for screenshots and the boing.land demo.
+// A made-up household (the Morgans) that fills In Case, for screenshots and the unfunded.ai demo.
 // Usage: node test/demo-household.mjs <base-url>   -> prints the six words
 import { createVault, newId } from '../src/lock.js';
 

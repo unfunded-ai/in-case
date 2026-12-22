@@ -176,7 +176,7 @@ export const SECTIONS = [
       { key: 'code', label: 'Code', kind: 'secret' }, notes] },
   ] },
   { id: 'papers', name: 'Papers', unit: ['paper', 'papers'],
-    about: 'Where every important paper is kept. In Case only reminds you to get the legal papers done. An attorney does the paper.',
+    about: 'Where every important paper is kept. Legal papers need an attorney. In Case keeps track of whether each one is done.',
     belongs: [
       ...['Will', 'Living trust', 'Power of attorney', 'Health care wishes', 'Beneficiary forms'].map((k) => ({ label: k, type: 'legal', set: { kind: k } })),
       ...['Passports', 'Birth certificates', 'Marriage certificate', 'Tax returns', 'Social Security cards'].map((k) => ({ label: k, type: 'paper', set: { kind: k } })),
@@ -267,7 +267,7 @@ export function missing(entries) {
   const out = [];
   if (has('home', 'property') && !has('insurance', 'policy', 'kind', 'Home')) out.push({ text: 'You added a house but no home insurance.', section: 'insurance' });
   if (has('cars', 'car') && !has('insurance', 'policy', 'kind', 'Car')) out.push({ text: 'You added a car but no car insurance.', section: 'insurance' });
-  if (!has('papers', 'legal', 'kind', 'Will') && !has('papers', 'legal', 'kind', 'Living trust')) out.push({ text: 'There is no will or living trust in Papers yet. In Case only reminds you: an attorney does the paper.', section: 'papers' });
+  if (!has('papers', 'legal', 'kind', 'Will') && !has('papers', 'legal', 'kind', 'Living trust')) out.push({ text: 'There is no will or living trust in Papers yet. Legal papers need an attorney. In Case keeps track of whether each one is done.', section: 'papers' });
   if (!done.some((e) => e.section === 'people')) out.push({ text: 'Add the first person your family should call.', section: 'people' });
   return out;
 }

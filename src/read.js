@@ -148,7 +148,7 @@ const PHONE = /(?:\+?1[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/;
 const DATE = /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})\b/i;
 const EMAIL = /\b[\w.+-]+@[\w-]+\.[\w.]+\b/;
 const MONEY = /\$\s?\d[\d,]*(?:\.\d{2})?/;
-const COMPANY = /\b(insurance|assurance|mutual|bank|credit union|financial|life|company|co\.|inc\.?|llc|hospital|clinic|animal|motors|federal|trust)\b/i;
+const COMPANY = /\b(insurance|assurance|mutual|bank|credit union|financial|life|health plan|health|company|co\.|inc\.?|llc|hospital|clinic|animal|motors|federal|trust)\b/i;
 
 // Prefer a precise label even when the first reading found a generic one first.
 function afterLabel(lines, labels, parse = (s) => s) {
@@ -199,20 +199,22 @@ function phoneNumber(lines, label) {
 
 function named(lines, labels) {
   return afterLabel(lines, labels, (s) => {
-    if (/^(?:ID|number|phone|address|no\.?|period|type|since)\b/i.test(s)) return '';
+    if (/^(?:ID|number|phone|address|no\.?|period|type|since)\b/i.test(s) || /\brecord\b/i.test(s)) return '';   // a heading like "Patient record" is not a name
     return s.replace(/^name\b\s*[:.]?\s*/i, '').replace(PHONE, '').split(/\s+(?:phone|policy|claims|group|fax|tel)\b/i)[0].trim();
   });
 }
 // Of all the lines that look like a company name, take the cleanest: most letters, least junk.
 function bestName(lines, re) {
-  const c = lines.filter((l) => re.test(l) && l.length < 60);
+  // (20 Dec, testers) a line made only of generic words ("Insurance Company") is a subtitle, never the name
+  const generic = /^(?:the|insurance|assurance|mutual|bank|financial|life|company|co\.?|inc\.?|llc|group|services|corporation|corp\.?|of|and|auto|home|health|id|card|policy|member|declarations|&|\s)+$/i;
+  const c = lines.filter((l) => re.test(l) && l.length < 60 && !generic.test(l.trim()));
   const score = (l) => (l.match(/[A-Za-z]/g) || []).length - 6 * (l.match(/[^A-Za-z0-9 &.,'-]/g) || []).length - (/:/.test(l) ? 40 : 0) - (/^[a-z]/.test(l) ? 8 : 0);
   return c.sort((a, b) => score(b) - score(a))[0] || '';
 }
 const FINDERS = {
   company: (lines) => bestName(lines, COMPANY),
   bank: (lines) => bestName(lines, /\b(bank|credit union|savings)\b/i),
-  policy: (lines) => afterLabel(lines, ['policy (?:number|no|id)', 'policy', 'pol'], (s) => {
+  policy: (lines) => afterLabel(lines, ['policy (?:number|no|id)', 'policy', 'pol', 'member (?:id|number|no)', 'subscriber (?:id|number|no)', 'id number'], (s) => {   // health cards say Member ID
     if (/^(?:period|term|dates?|effective|expires|premium|renewal|holder|type)\b/i.test(s) || /^\d{4}-\d{2}-\d{2}|^\d{1,2}\//.test(s)) return '';
     const match = s.match(/^(?:[A-Z]{1,4} +)?[A-Z0-9-]{2,}(?: +[0-9][A-Z0-9-]*)*\b/i);
     const value = match?.[0] || '';
@@ -226,10 +228,10 @@ const FINDERS = {
   insured: (lines) => named(lines, ['named insured', 'insured name', 'member name', 'insured', 'member']),
   beneficiary: (lines) => named(lines, ['beneficiary']),
   patient: (lines) => named(lines, ['patient name', 'pet name', 'patient', 'pet']).replace(/\(.*\)/, '').trim(),
-  plate: (lines) => afterLabel(lines, ['license plate', 'plate'], s => (s.match(/^[A-Z0-9-]{4,9}\b/i) || [''])[0]),
+  plate: (lines) => afterLabel(lines, ['license plate', 'plate'], s => { const v = (s.match(/^[A-Z0-9-]{4,9}\b/i) || [''])[0]; return /\d/.test(v) ? v : ''; }),   // a plate has a digit: never a label word like Vehicle
   vin: (lines, text) => afterLabel(lines, ['vin', 'vehicle identification'], s =>
     (s.match(/^[A-HJ-NPR-Z0-9](?:[ -]?[A-HJ-NPR-Z0-9]){16}\b/i) || [''])[0].replace(/[ -]/g, '').toUpperCase()) || (text.match(/\b[A-HJ-NPR-Z0-9]{17}\b/) || [''])[0],
-  car: (lines) => { const l = lines.find((x) => /\b(19|20)\d{2}\b.*\b(make|model|honda|toyota|ford|bmw|audi|tesla|chevrolet|nissan|subaru|volvo|mercedes|kia|hyundai|mazda|lexus|jeep)\b/i.test(x)); return l ? l.replace(/\b(year|make|model)\b/gi, ' ').replace(/\s+/g, ' ').trim() : ''; },
+  car: (lines) => { const l = lines.find((x) => /\b(19|20)\d{2}\b.*\b(make|model|honda|toyota|ford|bmw|audi|tesla|chevrolet|nissan|subaru|volvo|mercedes|kia|hyundai|mazda|lexus|jeep)\b/i.test(x)); return l ? l.replace(/^\s*vehicle\s*[:.-]\s*/i, '').replace(/\b(year|make|model)\b/gi, ' ').replace(/\s+/g, ' ').trim() : ''; },
   email: (lines, text) => (text.match(EMAIL) || [''])[0],
   amount: (lines, text) => (text.match(MONEY) || [''])[0],
   date: (lines, text) => {
